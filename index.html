@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的待辦清單</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --ink:#2b2a28; --muted:#8a857c; --accent:#d9643a; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:start center; padding:48px 16px;
+         background:var(--bg); color:var(--ink);
+         font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .card { width:100%; max-width:440px; background:var(--card); border-radius:16px; padding:28px;
+          box-shadow:0 10px 30px rgba(0,0,0,.08); }
+  h1 { margin:0 0 4px; font-size:24px; }
+  .sub { margin:0 0 20px; color:var(--muted); font-size:14px; }
+  form { display:flex; gap:8px; }
+  input[type=text] { flex:1; padding:10px 12px; border:1px solid #ddd; border-radius:10px; font-size:16px; }
+  input[type=text]:focus { outline:2px solid var(--accent); border-color:transparent; }
+  button { border:0; border-radius:10px; padding:10px 16px; font-size:15px; cursor:pointer; }
+  .add { background:var(--accent); color:#fff; }
+  ul { list-style:none; padding:0; margin:20px 0 0; }
+  li { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid #f0ece6; }
+  li span { flex:1; }
+  li.done span { color:var(--muted); text-decoration:line-through; }
+  .del { background:none; color:var(--muted); padding:4px 8px; }
+  .del:hover { color:var(--accent); }
+  footer { display:flex; justify-content:space-between; align-items:center; margin-top:16px;
+           color:var(--muted); font-size:14px; }
+  .clear { background:none; color:var(--muted); padding:4px; }
+  .empty { color:var(--muted); text-align:center; padding:24px 0; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>我的待辦清單</h1>
+  <p class="sub">新增事項、勾選完成，資料會存在瀏覽器裡。</p>
+  <form id="f">
+    <input id="t" type="text" placeholder="今天要做什麼？" aria-label="新增待辦" autocomplete="off">
+    <button class="add" type="submit">新增</button>
+  </form>
+  <ul id="list"></ul>
+  <footer>
+    <span id="count"></span>
+    <button class="clear" id="clear">清除已完成</button>
+  </footer>
+</main>
+<script src="todo.js"></script>
+<script>
+  const KEY = 'todos-v1';
+  let todos = JSON.parse(localStorage.getItem(KEY) || '[]');
+  const $ = s => document.querySelector(s);
+  function save() { localStorage.setItem(KEY, JSON.stringify(todos)); }
+  function render() {
+    const ul = $('#list');
+    ul.innerHTML = '';
+    if (!todos.length) ul.innerHTML = '<li class="empty">目前沒有待辦事項 🎉</li>';
+    for (const item of todos) {
+      const li = document.createElement('li');
+      if (item.done) li.className = 'done';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = item.done;
+      cb.onchange = () => { todos = Todo.toggleTodo(todos, item.id); update(); };
+      const span = document.createElement('span');
+      span.textContent = item.text;
+      const del = document.createElement('button');
+      del.className = 'del'; del.textContent = '✕'; del.setAttribute('aria-label', '刪除');
+      del.onclick = () => { todos = Todo.removeTodo(todos, item.id); update(); };
+      li.append(cb, span, del);
+      ul.append(li);
+    }
+    $('#count').textContent = `還有 ${Todo.remaining(todos)} 項未完成`;
+  }
+  function update() { save(); render(); }
+  $('#f').onsubmit = e => { e.preventDefault(); todos = Todo.addTodo(todos, $('#t').value); $('#t').value = ''; update(); };
+  $('#clear').onclick = () => { todos = Todo.clearDone(todos); update(); };
+  render();
+</script>
+</body>
+</html>
